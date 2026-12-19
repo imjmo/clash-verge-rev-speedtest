@@ -33,25 +33,16 @@ import {
 } from '@mui/material'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  closeConnection,
-  getConnections,
-  getProxies,
-  selectNodeForGroup,
-} from 'tauri-plugin-mihomo-api'
+import { getProxies } from 'tauri-plugin-mihomo-api'
 
 import {
   useActiveSpeedtest,
   useSpeedtestProfile,
   useSpeedtestResults,
 } from '@/hooks/use-speedtest-results'
-import { useVerge } from '@/hooks/use-verge'
-import {
-  getProfiles,
-  recordSelectedNode,
-  syncTrayProxySelection,
-} from '@/services/cmds'
+import { getProfiles, switchProxyNode } from '@/services/cmds'
 import delayManager from '@/services/delay'
+import { mutate } from '@/services/mutate'
 import { revalidateQuery } from '@/services/query-client'
 import {
   cancelSpeedtest,
@@ -92,7 +83,6 @@ function SpeedTestDialog({ open, groupName = '', onClose }: Props) {
   const profile = useSpeedtestProfile()
   const activeRun = useActiveSpeedtest()
   const results = useSpeedtestResults(profile)
-  const { verge } = useVerge()
   const [proxyState, setProxyState] = useState<Record<string, SpeedtestProxy>>(
     {},
   )
@@ -210,17 +200,10 @@ function SpeedTestDialog({ open, groupName = '', onClose }: Props) {
         throw new Error(t('proxies.speedtest.profileChanged'))
       const path = speedtestSelectionPath(fresh.proxies, targetGroup, node)
       if (!path) throw new Error(t('proxies.speedtest.nodeUnavailable'))
-      const previous = speedtestCurrentNode(fresh.proxies, targetGroup)
       for (const selection of path) {
-        await selectNodeForGroup(selection.group, selection.node)
-        await recordSelectedNode(selection.group, selection.node)
-      }
-      if (verge?.auto_close_connection && previous && previous !== node) {
-        const { connections } = await getConnections()
-        await Promise.allSettled(
-          (connections ?? [])
-            .filter((connection) => connection.chains.includes(previous))
-            .map((connection) => closeConnection(connection.id)),
+        await mutate(
+          () => switchProxyNode(selection.group, selection.node, false),
+          { id: `select-proxy-node:${selection.group}`, errorNotice: false },
         )
       }
       setSelectionNotice(
@@ -231,7 +214,6 @@ function SpeedTestDialog({ open, groupName = '', onClose }: Props) {
     } finally {
       await Promise.allSettled([
         getProxies().then(({ proxies }) => setProxyState(proxies)),
-        syncTrayProxySelection(),
         revalidateQuery(['getProxyView']),
       ])
       setSwitching('')
