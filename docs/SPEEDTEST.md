@@ -75,10 +75,10 @@ it, and run the Windows x64 installer. Artifacts expire after 90 days; keep a lo
 copy. No upstream signing secrets are required. The installer is not signed with
 the upstream maintainers' identity.
 
-The upstream update workflow checks the latest stable release daily at 03:23 UTC
-(11:23 Hong Kong time), or when run manually. GitHub schedules are best effort and
-may be delayed; scheduled workflows in inactive public repositories may be
-disabled by GitHub. If necessary, re-enable the workflow or run it manually.
+The upstream update workflow checks the latest stable release on Mondays,
+Wednesdays and Fridays at 03:23 UTC (11:23 Hong Kong time), or when run manually.
+GitHub may delay scheduled runs or disable them in inactive public repositories.
+If necessary, re-enable the workflow or run it manually.
 
 It merges the release into a candidate branch, then calls the Windows build
 workflow explicitly: pushes made with `GITHUB_TOKEN` do not trigger another push
@@ -94,7 +94,7 @@ changes. It is not a plugin API: changes to an anchor, node-card layout, or a
 dependency can still require adaptation. Other files use ordinary Git merging.
 A conflict fails once with its details in the run summary. A 90-day artifact
 records the blocked pair of fork and upstream commits; scheduled runs skip that
-same pair instead of sending a failure email every day. A change to either commit
+same pair instead of sending a failure email on every run. A change to either commit
 automatically retries, and **Run workflow** always allows a manual retry.
 The candidate retains this fork's workflow files because `GITHUB_TOKEN` cannot
 push workflow changes. The summary lists upstream CI differences for separate
