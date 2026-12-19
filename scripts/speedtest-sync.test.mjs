@@ -86,6 +86,7 @@ for (const scenario of [
     for (const [file, text] of Object.entries(originals)) put(file, text)
     put('app.txt', 'original\n')
     put('.github/workflows/build.yml', 'upstream original\n')
+    put('.github/workflows/upstream-only.yml', 'upstream original\n')
     commit('original upstream')
     git('tag', 'v9.0.0')
     git('switch', '-c', 'upstream')
@@ -102,6 +103,7 @@ for (const scenario of [
         ),
     )
     put('.github/workflows/build.yml', 'upstream new\n')
+    put('.github/workflows/upstream-only.yml', 'upstream modified\n')
     put('.github/workflows/new.yml', 'upstream new workflow\n')
     if (scenario === 'registry-moved')
       put(
@@ -124,6 +126,7 @@ for (const scenario of [
       )
     if (scenario === 'conflict') put('app.txt', 'fork edit\n')
     put('.github/workflows/build.yml', 'fork workflow\n')
+    git('rm', '--', '.github/workflows/upstream-only.yml')
     put(
       '.github/speedtest-base.json',
       JSON.stringify({ upstream: 'fixture/upstream', tag: 'v9.0.0' }),

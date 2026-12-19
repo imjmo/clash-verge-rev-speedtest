@@ -136,6 +136,29 @@ if (merge.status !== 0 && merging.status !== 0)
 for (const [file, text] of overlay) writeFileSync(file, text)
 git('add', '--', ...overlay.map(([file]) => file))
 // GITHUB_TOKEN cannot push changed workflow files. Keep this fork's CI intact.
+const forkWorkflows = new Set(
+  git(
+    'ls-tree',
+    '-r',
+    '--name-only',
+    '-z',
+    base,
+    '--',
+    '.github/workflows',
+  ).split('\0'),
+)
+const deletedWorkflows = git(
+  'diff',
+  '--name-only',
+  '--diff-filter=U',
+  '-z',
+  '--',
+  '.github/workflows',
+)
+  .split('\0')
+  .filter((file) => file && !forkWorkflows.has(file))
+// Git restore cannot resolve an unmerged path that is absent in the source tree.
+if (deletedWorkflows.length) git('rm', '-f', '--', ...deletedWorkflows)
 git(
   'restore',
   '--source',
