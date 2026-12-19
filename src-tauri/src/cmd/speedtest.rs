@@ -174,7 +174,7 @@ fn prepare_assets(config: &mut Mapping, root: &std::path::Path, home: &std::path
             );
         }
     }
-    for filename in crate::core::runtime_bundle::GEO_ASSETS {
+    for filename in clash_verge_runtime_bundle::GEO_ASSETS {
         let source = home.join(filename);
         if source.is_file() {
             std::fs::copy(source, root.join(filename))?;
