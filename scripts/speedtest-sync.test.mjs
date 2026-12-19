@@ -12,14 +12,19 @@ import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 
-import { applyIntegration, integrations } from './speedtest-overlay.mjs'
+import {
+  applyIntegration,
+  integrationEdits,
+  integrations,
+} from './speedtest-overlay.mjs'
 
 const syncScript = resolve('scripts/speedtest-sync.mjs')
 const promoteScript = resolve('scripts/speedtest-promote.mjs')
 const headFile = 'src/components/proxy/proxy-head.tsx'
 const originals = Object.fromEntries(
-  Object.entries(integrations).map(([file, edits]) => {
+  Object.keys(integrations).map((file) => {
     let text = readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
+    const edits = integrationEdits(file, text)
     for (const [anchor, replacement] of [...edits].reverse()) {
       assert.equal(text.split(replacement).length, 2, file)
       text = text.replace(replacement, anchor)

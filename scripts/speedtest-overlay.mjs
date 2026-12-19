@@ -49,10 +49,6 @@ export const integrations = {
   ],
   'src-tauri/src/core/updater.rs': [
     [
-      '    pub async fn try_install_on_startup(&self, app_handle: &tauri::AppHandle) -> bool {\n',
-      '    pub async fn try_install_on_startup(&self, app_handle: &tauri::AppHandle) -> bool {\n        if option_env!("CVR_SPEEDTEST_BUILD") == Some("1") {\n            return false;\n        }\n',
-    ],
-    [
       '    async fn check_and_download(&self, app_handle: &tauri::AppHandle) -> Result<()> {\n',
       '    async fn check_and_download(&self, app_handle: &tauri::AppHandle) -> Result<()> {\n        if option_env!("CVR_SPEEDTEST_BUILD") == Some("1") {\n            return Ok(());\n        }\n',
     ],
@@ -91,6 +87,27 @@ export const integrations = {
 }
 
 const overlayFiles = Object.keys(integrations)
+const startupInstall =
+  '    pub async fn try_install_on_startup(&self, app_handle: &tauri::AppHandle) -> bool {\n'
+
+export function integrationEdits(file, text) {
+  const edits = integrations[file]
+  // v2.6.0 removed startup installation; manual and background update guards still apply.
+  if (
+    file === 'src-tauri/src/core/updater.rs' &&
+    /\bfn\s+try_install_on_startup\b/.test(text)
+  ) {
+    return [
+      ...edits,
+      [
+        startupInstall,
+        `${startupInstall}        if option_env!("CVR_SPEEDTEST_BUILD") == Some("1") {\n            return false;\n        }\n`,
+      ],
+    ]
+  }
+  return edits
+}
+
 const normalize = (text) => text.replaceAll('\r\n', '\n')
 const source = (ref, file) =>
   normalize(
@@ -99,7 +116,7 @@ const source = (ref, file) =>
 
 export function applyIntegration(file, text) {
   let result = normalize(text)
-  for (const [anchor, replacement] of integrations[file]) {
+  for (const [anchor, replacement] of integrationEdits(file, result)) {
     if (result.split(anchor).length !== 2 || result.includes(replacement))
       throw new Error(`Speedtest integration point changed: ${file}\n${anchor}`)
     result = result.replace(anchor, replacement)
